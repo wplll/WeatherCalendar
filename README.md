@@ -1,92 +1,82 @@
 # WeatherCalendar - 天气日历
 
-一个 Android 原生天气日历应用，可以查看每天的天气记录并添加备注。
+基于 Expo + React Native + TypeScript 的天气日历应用，可查看每天的天气记录并添加备注。
 
 ## 功能列表
-
-### 已完成功能
 
 - 月历显示，周一起始
 - 月份切换
 - 今天日期高亮
-- 选中日期高亮
 - 备注标记（小圆点）
 - 点击日期查看详情
 - 天气详情展示（温度、湿度、风速、气压等）
-- 历史天气查询（过去日期）
-- 天气预报查询（今天及未来）
-- 备注保存到本地数据库
-- 刷新天气时保留备注
+- 历史天气查询（过去日期，走 Open-Meteo Historical API）
+- 天气预报查询（今天及未来，走 Open-Meteo Forecast API）
+- 备注保存到本地 SQLite
+- 刷新天气时保留已有备注
 - 设置页面（城市、经纬度、自动记录开关）
-- DataStore 持久化设置
-- WorkManager 每日自动同步天气
-- 错误处理（网络失败、API 异常）
-- Material 3 风格 UI
+- AsyncStorage 持久化设置
+- 后台天气同步（expo-background-fetch + expo-task-manager）
 
 ## 技术栈
 
 | 技术 | 用途 |
 |------|------|
-| Kotlin | 开发语言 |
-| Jetpack Compose | UI 框架 |
-| Material 3 | 设计系统 |
-| Navigation Compose | 页面导航 |
-| Room | 本地数据库 |
-| Retrofit + OkHttp | 网络请求 |
-| Kotlinx Serialization | JSON 解析 |
-| DataStore | 键值对存储 |
-| WorkManager | 后台任务 |
-| Coroutines | 异步处理 |
-| MVVM | 架构模式 |
+| TypeScript | 开发语言 |
+| Expo SDK 53 | 框架 |
+| React Native | UI 框架 |
+| Expo Router | 页面导航 |
+| expo-sqlite | 本地数据库 |
+| @react-native-async-storage/async-storage | 键值对存储 |
+| fetch | 网络请求 |
+| date-fns | 日期处理 |
+| expo-background-fetch + expo-task-manager | 后台任务 |
+| Jest + ts-jest | 测试 |
 
 ## 项目结构
 
 ```
-app/src/main/java/com/example/weathercalendar/
-├── MainActivity.kt
-├── WeatherCalendarApp.kt      # Application 类
-├── AppContainer.kt             # 依赖注入容器
-├── data/
-│   ├── local/
-│   │   ├── AppDatabase.kt     # Room 数据库
-│   │   ├── WeatherDao.kt      # 数据访问对象
-│   │   ├── WeatherRecordEntity.kt  # 数据库实体
-│   │   └── SettingsDataStore.kt    # 设置存储
-│   ├── remote/
-│   │   ├── WeatherApiService.kt    # Retrofit 接口
-│   │   ├── ForecastDto.kt         # API 响应模型
-│   │   └── WeatherCodeMapper.kt   # 天气代码映射
-│   └── repository/
-│       └── WeatherRepositoryImpl.kt # Repository 实现
-├── domain/
-│   ├── model/
-│   │   └── WeatherRecord.kt   # 领域模型
-│   ├── repository/
-│   │   └── WeatherRepository.kt    # Repository 接口
-│   └── usecase/
-│       ├── GetWeatherByDateUseCase.kt
-│       ├── GetMonthlyWeatherUseCase.kt
-│       ├── RefreshWeatherUseCase.kt
-│       └── SaveWeatherNoteUseCase.kt
-├── ui/
-│   ├── calendar/
-│   │   ├── CalendarScreen.kt
-│   │   └── CalendarViewModel.kt
-│   ├── detail/
-│   │   ├── DetailScreen.kt
-│   │   └── DetailViewModel.kt
-│   ├── settings/
-│   │   └── SettingsScreen.kt
-│   ├── navigation/
-│   │   ├── NavGraph.kt
-│   │   └── Screen.kt
-│   └── theme/
-│       ├── Color.kt
-│       ├── Theme.kt
-│       └── Type.kt
-└── worker/
-    ├── DailyWeatherSyncWorker.kt  # 每日同步任务
-    └── WorkManagerScheduler.kt    # 任务调度器
+WeatherCalendar/
+├── app/                          # Expo Router 页面
+│   ├── _layout.tsx               # 根布局
+│   ├── index.tsx                 # 月历页
+│   ├── settings.tsx              # 设置页
+│   └── detail/
+│       └── [date].tsx            # 天气详情页
+├── src/
+│   ├── domain/
+│   │   └── models/
+│   │       └── weather.ts        # 领域模型
+│   ├── data/
+│   │   ├── local/
+│   │   │   ├── database.ts       # SQLite 数据库
+│   │   │   └── settings.ts       # AsyncStorage 设置
+│   │   ├── remote/
+│   │   │   ├── weatherApi.ts     # Open-Meteo API 客户端
+│   │   │   └── weatherCodeMapper.ts  # 天气代码映射
+│   │   └── repositories/
+│   │       └── weatherRepository.ts  # Repository 实现
+│   ├── features/
+│   │   └── background-sync/
+│   │       └── index.ts          # 后台同步
+│   └── shared/
+│       ├── theme/
+│       │   └── colors.ts         # 颜色定义
+│       └── utils/
+│           └── dateUtils.ts      # 日期工具函数
+├── __tests__/                    # 单元测试
+│   ├── weatherCodeMapper.test.ts
+│   ├── dateUtils.test.ts
+│   └── refreshWeather.test.ts
+├── docs/                         # 原始设计文档（保留）
+│   ├── architecture.md
+│   ├── database_design.md
+│   ├── api_design.md
+│   └── expo_migration_plan.md
+├── app.json
+├── eas.json
+├── package.json
+└── tsconfig.json
 ```
 
 ## 天气数据来源
@@ -101,17 +91,22 @@ app/src/main/java/com/example/weathercalendar/
 
 ### 环境要求
 
-- Android Studio Hedgehog (2023.1.1) 或更高版本
-- Android SDK 35
-- JDK 11+
+- Node.js 18+
+- npm 或 yarn
+- Expo CLI (`npx expo`)
 
 ### 运行步骤
 
-1. 克隆或下载项目
-2. 用 Android Studio 打开 `WeatherCalendar` 目录
-3. 等待 Gradle 同步完成
-4. 连接 Android 设备或启动模拟器
-5. 点击 Run 按钮运行
+```bash
+# 安装依赖
+npm install
+
+# 启动开发服务器
+npx expo start
+
+# 运行测试
+npm test
+```
 
 ### 首次运行
 
@@ -122,66 +117,90 @@ app/src/main/java/com/example/weathercalendar/
 ### 方式一：应用内设置
 
 1. 打开应用
-2. 点击右上角齿轮图标进入设置
+2. 点击右上角"设置"按钮
 3. 修改城市名称、经纬度
 4. 点击"保存设置"
 
 ### 方式二：修改代码默认值
 
-修改 `data/local/SettingsDataStore.kt`:
+修改 `src/domain/models/weather.ts`:
 
-```kotlin
-data class AppSettings(
-    val cityName: String = DEFAULT_CITY,
-    val latitude: Double = DEFAULT_LAT,
-    val longitude: Double = DEFAULT_LON,
-    val autoRecord: Boolean = true
-) {
-    companion object {
-        const val DEFAULT_CITY = "Tokyo"      // 修改这里
-        const val DEFAULT_LAT = 35.6762       // 修改这里
-        const val DEFAULT_LON = 139.6503      // 修改这里
-    }
-}
+```typescript
+export const DEFAULT_SETTINGS: AppSettings = {
+  cityName: 'Tokyo',      // 修改这里
+  latitude: 35.6762,      // 修改这里
+  longitude: 139.6503,    // 修改这里
+  autoRecord: true,
+};
 ```
 
-## 当前已完成功能
+## 如何导出 APK
 
-| 功能 | 状态 |
-|------|------|
-| 月历显示 | ✅ 完成 |
-| 月份切换 | ✅ 完成 |
-| 今天高亮 | ✅ 完成 |
-| 选中高亮 | ✅ 完成 |
-| 备注标记 | ✅ 完成 |
-| 点击进入详情 | ✅ 完成 |
-| 天气详情展示 | ✅ 完成 |
-| 历史天气查询 | ✅ 完成 |
-| 天气预报查询 | ✅ 完成 |
-| 备注保存 | ✅ 完成 |
-| 刷新天气 | ✅ 完成 |
-| 保留备注 | ✅ 完成 |
-| 设置持久化 | ✅ 完成 |
-| 自动同步 | ✅ 完成 |
-| 错误处理 | ✅ 完成 |
+### 使用 EAS Build
 
-## 后续可扩展方向
+```bash
+# 安装 EAS CLI
+npm install -g eas-cli
 
-- 多城市支持
-- 天气图标/动画
-- 温度折线图
-- 天气预警通知
-- 小组件 (Widget)
-- 深色模式优化
-- 多语言支持
-- 数据导出
-- 天气分享
+# 登录 Expo 账号
+eas login
+
+# 构建 APK (preview profile)
+eas build -p android --profile preview
+```
+
+构建完成后会提供 APK 下载链接。
+
+### 本地构建（需要 Android SDK）
+
+```bash
+# 生成原生项目
+npx expo prebuild -p android
+
+# 本地构建 APK
+cd android && ./gradlew assembleRelease
+```
+
+## 后台同步说明
+
+### 当前实现
+
+- 使用 `expo-background-fetch` + `expo-task-manager` 实现后台天气同步
+- 系统会尝试每隔约 1 小时执行一次同步
+- 应用启动时会自动执行一次同步（作为后台同步的补充）
+
+### 与原生 WorkManager 的差异
+
+| 能力 | 原生 WorkManager | expo-background-fetch |
+|------|------------------|----------------------|
+| 执行频率 | 每天准点执行 | 系统决定，不保证精确 |
+| 电池优化 | 系统级豁免 | 受系统电池优化限制 |
+| 可靠性 | 高 | 中等 |
+
+**限制**: `expo-background-fetch` 无法完全等价替代原生 `WorkManager` 的每日准点执行能力。后台同步采用"尽力而为"策略，应用启动时的补同步确保每天至少有一次记录。
+
+### 替代方案
+
+如果需要更可靠的每日同步：
+1. 使用 `npx expo prebuild` 生成原生项目后，在 Android 原生代码中集成 WorkManager
+2. 或者接受"启动时补同步"的行为
+
+## 保留的原始文件
+
+以下目录包含原始 Android 原生项目的源码，仅作为迁移参考保留：
+
+- `app/src/` - Kotlin 源码
+- `build.gradle.kts` - Gradle 配置
+- `gradle/` - Gradle wrapper
+
+这些文件不再参与构建，可在确认迁移完成后手动删除。
 
 ## 开发文档
 
+- [架构设计](docs/architecture.md)
 - [数据库设计](docs/database_design.md)
 - [API 设计](docs/api_design.md)
-- [架构设计](docs/architecture.md)
+- [Expo 迁移计划](docs/expo_migration_plan.md)
 
 ## 许可证
 

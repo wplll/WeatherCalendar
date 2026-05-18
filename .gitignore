@@ -1,3 +1,19 @@
+node_modules/
+.expo/
+dist/
+npm-debug.*
+*.jks
+*.p8
+*.p12
+*.key
+*.mobileprovision
+*.orig.*
+web-build/
+android/
+ios/
+*.tsbuildinfo
+
+# Legacy Android (kept for reference)
 *.iml
 .gradle
 /local.properties
@@ -7,5 +23,4 @@
 /captures
 .externalNativeBuild
 .cxx
-local.properties
 /app/build
